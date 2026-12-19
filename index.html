@@ -4,60 +4,73 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VIBE-GAME | Modern City</title>
+<title>Vibe City 3D</title>
 
 <style>
-* { box-sizing:border-box; }
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
 
 body {
-  margin:0;
-  overflow:hidden;
-  font-family:Arial,sans-serif;
-  background:#91b8d6;
+    overflow: hidden;
+    background: #101820;
+    font-family: Arial, sans-serif;
 }
 
-canvas { display:block; }
-
-#panel {
-  position:absolute;
-  top:15px;
-  left:15px;
-  padding:16px;
-  background:rgba(15,22,30,.88);
-  color:white;
-  border-radius:10px;
-  line-height:1.6;
-  border:1px solid #607487;
-  z-index:2;
+canvas {
+    display: block;
 }
 
-#panel h2 {
-  margin:0;
-  color:#72caff;
+#ui {
+    position: fixed;
+    top: 18px;
+    left: 18px;
+    color: #eaf4ff;
+    background: rgba(8, 14, 22, 0.82);
+    padding: 16px 20px;
+    border: 1px solid rgba(100, 180, 255, 0.3);
+    border-radius: 10px;
+    backdrop-filter: blur(8px);
+    z-index: 10;
 }
 
-#controls {
-  position:absolute;
-  bottom:15px;
-  left:15px;
-  padding:12px 16px;
-  color:white;
-  background:rgba(15,22,30,.85);
-  border-radius:10px;
-  line-height:1.6;
-  z-index:2;
+#ui h2 {
+    font-size: 20px;
+    letter-spacing: 2px;
+    color: #55baff;
+    margin-bottom: 8px;
+}
+
+#ui p {
+    font-size: 12px;
+    color: #b8c7d8;
+    line-height: 1.7;
+}
+
+#crosshair {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border: 1px solid rgba(255,255,255,0.7);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
 }
 
 #loading {
-  position:absolute;
-  inset:0;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background:#182431;
-  color:white;
-  font-size:24px;
-  z-index:5;
+    position: fixed;
+    inset: 0;
+    background: #101820;
+    color: #55baff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 24px;
+    z-index: 20;
 }
 </style>
 </head>
@@ -66,944 +79,900 @@ canvas { display:block; }
 
 <div id="loading">BUILDING VIBE CITY...</div>
 
-<div id="panel">
-  <h2>VIBE-GAME</h2>
-  MODERN CITY PROJECT<br>
-  Map: Vibe City<br>
-  Buildings: Concrete & Glass<br>
-  Roads: Urban Asphalt<br>
-  <span style="color:#80ccff">3D EXPLORATION MODE</span>
+<div id="ui">
+    <h2>VIBE CITY</h2>
+    <p>WASD — Move</p>
+    <p>Mouse — Look around</p>
+    <p>Mouse wheel — Zoom</p>
+    <p>Shift — Move faster</p>
+    <p>Space — Move up</p>
+    <p>Ctrl — Move down</p>
 </div>
 
-<div id="controls">
-  <b>CAMERA CONTROLS</b><br>
-  W A S D — Move around<br>
-  Mouse drag — Look around<br>
-  Mouse wheel — Zoom<br>
-  Q / E — Move up / down<br>
-  Shift — Move faster<br>
-  R — Reset camera
-</div>
+<div id="crosshair"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-
-<script>
-if (!window.THREE) {
-  document.getElementById("loading").textContent =
-    "Three.js failed to load. Check your internet connection.";
-  throw new Error("Three.js unavailable");
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
 }
+</script>
 
-// ===========================================
-// SCENE
-// ===========================================
+<script type="module">
+import * as THREE from "three";
+
+// ======================================
+// SCENE SETUP
+// ======================================
 
 const scene = new THREE.Scene();
 
-scene.background = new THREE.Color(0xa9c9df);
-
-scene.fog = new THREE.Fog(
-  0xa9c9df,
-  220,
-  850
-);
+scene.background = new THREE.Color(0x8798a8);
+scene.fog = new THREE.Fog(0x8798a8, 120, 330);
 
 const camera = new THREE.PerspectiveCamera(
-  65,
-  window.innerWidth / window.innerHeight,
-  0.1,
-  1500
+    75,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    600
 );
 
-camera.position.set(0,65,115);
+camera.position.set(0, 18, 42);
 
 const renderer = new THREE.WebGLRenderer({
-  antialias:true
+    antialias: true
 });
 
-renderer.setSize(
-  window.innerWidth,
-  window.innerHeight
-);
-
-renderer.setPixelRatio(
-  Math.min(window.devicePixelRatio,1.5)
-);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7));
 
 renderer.shadowMap.enabled = true;
-
-renderer.shadowMap.type =
-  THREE.PCFSoftShadowMap;
-
-renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.72;
 
-renderer.toneMappingExposure = 1.15;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 document.body.appendChild(renderer.domElement);
 
-// ===========================================
+// ======================================
 // LIGHTING
-// ===========================================
+// ======================================
 
 const ambient = new THREE.HemisphereLight(
-  0xe5f2ff,
-  0x60645a,
-  1.8
+    0x9db8d5,
+    0x252b32,
+    1.5
 );
 
 scene.add(ambient);
 
-const sun = new THREE.DirectionalLight(
-  0xffedda,
-  3
-);
+const sun = new THREE.DirectionalLight(0xffe3bd, 2.3);
 
-sun.position.set(180,260,140);
-
+sun.position.set(90, 130, 60);
 sun.castShadow = true;
 
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.width = 2048;
+sun.shadow.mapSize.height = 2048;
 
-sun.shadow.camera.left = -250;
-sun.shadow.camera.right = 250;
-sun.shadow.camera.top = 250;
-sun.shadow.camera.bottom = -250;
-
-sun.shadow.bias = -0.0003;
+sun.shadow.camera.left = -150;
+sun.shadow.camera.right = 150;
+sun.shadow.camera.top = 150;
+sun.shadow.camera.bottom = -150;
 
 scene.add(sun);
 
-// ===========================================
+// ======================================
 // MATERIALS
-// ===========================================
+// NO BRIGHT WHITE BUILDINGS
+// ======================================
 
-function mat(
-  color,
-  roughness=0.8,
-  metalness=0
-) {
-  return new THREE.MeshStandardMaterial({
-    color,
-    roughness,
-    metalness
-  });
+const groundMat = new THREE.MeshStandardMaterial({
+    color: 0x303840,
+    roughness: 1
+});
+
+const roadMat = new THREE.MeshStandardMaterial({
+    color: 0x171d23,
+    roughness: 0.92
+});
+
+const sidewalkMat = new THREE.MeshStandardMaterial({
+    color: 0x424950,
+    roughness: 0.95
+});
+
+const concreteMats = [
+    new THREE.MeshStandardMaterial({
+        color: 0x30363d,
+        roughness: 0.85
+    }),
+    new THREE.MeshStandardMaterial({
+        color: 0x393f47,
+        roughness: 0.82
+    }),
+    new THREE.MeshStandardMaterial({
+        color: 0x272d34,
+        roughness: 0.9
+    }),
+    new THREE.MeshStandardMaterial({
+        color: 0x464c54,
+        roughness: 0.8
+    }),
+    new THREE.MeshStandardMaterial({
+        color: 0x343b43,
+        roughness: 0.9
+    })
+];
+
+const glassMats = [
+    new THREE.MeshStandardMaterial({
+        color: 0x243e53,
+        metalness: 0.55,
+        roughness: 0.25
+    }),
+    new THREE.MeshStandardMaterial({
+        color: 0x35566a,
+        metalness: 0.6,
+        roughness: 0.22
+    }),
+    new THREE.MeshStandardMaterial({
+        color: 0x1c3447,
+        metalness: 0.65,
+        roughness: 0.28
+    }),
+    new THREE.MeshStandardMaterial({
+        color: 0x476779,
+        metalness: 0.5,
+        roughness: 0.3
+    })
+];
+
+const darkGlass = new THREE.MeshStandardMaterial({
+    color: 0x172630,
+    metalness: 0.65,
+    roughness: 0.2
+});
+
+const metalMat = new THREE.MeshStandardMaterial({
+    color: 0x252b31,
+    metalness: 0.7,
+    roughness: 0.4
+});
+
+const windowLightMat = new THREE.MeshStandardMaterial({
+    color: 0x526b7a,
+    emissive: 0x182c3b,
+    emissiveIntensity: 0.35,
+    metalness: 0.4,
+    roughness: 0.3
+});
+
+const yellowLineMat = new THREE.MeshStandardMaterial({
+    color: 0xb8a16b,
+    roughness: 0.85
+});
+
+const whiteLineMat = new THREE.MeshStandardMaterial({
+    color: 0x8d969c,
+    roughness: 0.8
+});
+
+// ======================================
+// HELPERS
+// ======================================
+
+function random(min, max) {
+    return min + Math.random() * (max - min);
 }
 
-const concrete = mat(0xb5b5b0,0.88);
-
-const lightConcrete = mat(0xd0cec7,0.85);
-
-const darkConcrete = mat(0x777b7e,0.9);
-
-const asphalt = mat(0x292d32,0.95);
-
-const sidewalk = mat(0xa7a7a2,0.9);
-
-const curbMat = mat(0xd0d0c8);
-
-const metal = mat(0x404950,0.45,0.7);
-
-const glassBlue = new THREE.MeshStandardMaterial({
-  color:0x638ca9,
-  roughness:0.22,
-  metalness:0.35
-});
-
-const glassDark = new THREE.MeshStandardMaterial({
-  color:0x263d50,
-  roughness:0.2,
-  metalness:0.4
-});
-
-const glassBright = new THREE.MeshStandardMaterial({
-  color:0x9cbccf,
-  roughness:0.18,
-  metalness:0.25
-});
-
-const roadLine = mat(0xe7e4d6,0.8);
-
-const grass = mat(0x627b50);
-
-const treeTrunk = mat(0x574331);
-
-const treeLeaves = mat(0x345e39);
-
-// ===========================================
-// BOX CREATION
-// ===========================================
-
-function box(
-  x,y,z,
-  sx,sy,sz,
-  material,
-  shadows=true
-) {
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(sx,sy,sz),
-    material
-  );
-
-  mesh.position.set(x,y,z);
-
-  mesh.castShadow = shadows;
-
-  mesh.receiveShadow = true;
-
-  scene.add(mesh);
-
-  return mesh;
+function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
 }
 
-// ===========================================
+function box(x, y, z, sx, sy, sz, material, cast = true) {
+    const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(sx, sy, sz),
+        material
+    );
+
+    mesh.position.set(x, y, z);
+    mesh.castShadow = cast;
+    mesh.receiveShadow = true;
+
+    scene.add(mesh);
+
+    return mesh;
+}
+
+// ======================================
 // GROUND
-// ===========================================
+// ======================================
 
-box(
-  0,-1,0,
-  1000,2,1000,
-  grass
-);
+box(0, -0.6, 0, 280, 1, 280, groundMat, false);
 
-// ===========================================
+// ======================================
 // ROADS
-// ===========================================
+// ======================================
 
-const cityRoads = [];
+const roadPositions = [];
 
-for(let p=-300;p<=300;p+=100) {
+for (let i = -120; i <= 120; i += 40) {
+    roadPositions.push(i);
 
-  cityRoads.push(p);
-
-  // Main roads
-  box(
-    p,0,0,
-    24,0.2,700,
-    asphalt
-  );
-
-  box(
-    0,0,p,
-    700,0.2,24,
-    asphalt
-  );
-
-  // Sidewalks
-  for(let side of [-1,1]) {
-
+    // North-south roads
     box(
-      p+side*16,
-      0.15,
-      0,
-      7,0.3,700,
-      sidewalk
-    );
-
-    box(
-      0,
-      0.15,
-      p+side*16,
-      700,0.3,7,
-      sidewalk
-    );
-
-    // Curbs
-    box(
-      p+side*12.5,
-      0.25,
-      0,
-      0.7,0.5,700,
-      curbMat
-    );
-
-    box(
-      0,
-      0.25,
-      p+side*12.5,
-      700,0.5,0.7,
-      curbMat
-    );
-  }
-
-  // Dashed lane markings
-  for(let z=-330;z<330;z+=22) {
-
-    box(
-      p,0.12,z,
-      0.3,0.03,10,
-      roadLine,
-      false
-    );
-  }
-
-  for(let x=-330;x<330;x+=22) {
-
-    box(
-      x,0.12,p,
-      10,0.03,0.3,
-      roadLine,
-      false
-    );
-  }
-
-  // Crosswalks at intersections
-  for(let x of [-1,1]) {
-
-    for(let z of [-1,1]) {
-
-      for(let i=0;i<6;i++) {
-
-        box(
-          p+x*(15+i*1.8),
-          0.13,
-          p+z*15,
-          1.2,0.04,6,
-          roadLine,
-          false
-        );
-      }
-    }
-  }
-}
-
-// ===========================================
-// BUILDING WINDOWS
-// ===========================================
-
-function createWindow(
-  x,y,z,
-  width,height,
-  glass,
-  orientation
-) {
-
-  if(orientation==="front") {
-
-    box(
-      x,y,z,
-      width,height,0.18,
-      glass,
-      false
-    );
-
-    // Window frame
-    box(
-      x-width/2,y,z,
-      0.12,height,0.25,
-      metal,
-      false
-    );
-
-    box(
-      x+width/2,y,z,
-      0.12,height,0.25,
-      metal,
-      false
-    );
-
-    box(
-      x,y-height/2,z,
-      width,0.12,0.25,
-      metal,
-      false
-    );
-
-    box(
-      x,y+height/2,z,
-      width,0.12,0.25,
-      metal,
-      false
-    );
-
-  } else {
-
-    box(
-      x,y,z,
-      0.18,height,width,
-      glass,
-      false
-    );
-
-    box(
-      x,y,z-width/2,
-      0.25,height,0.12,
-      metal,
-      false
-    );
-
-    box(
-      x,y,z+width/2,
-      0.25,height,0.12,
-      metal,
-      false
-    );
-
-    box(
-      x,y-height/2,z,
-      0.25,0.12,width,
-      metal,
-      false
-    );
-
-    box(
-      x,y+height/2,z,
-      0.25,0.12,width,
-      metal,
-      false
-    );
-  }
-}
-
-// ===========================================
-// CONCRETE BUILDING
-// ===========================================
-
-function createConcreteBuilding(
-  x,z,width,depth,height
-) {
-
-  // Main structure
-  box(
-    x,height/2,z,
-    width,height,depth,
-    concrete
-  );
-
-  // Vertical facade divisions
-  for(let side of [-1,1]) {
-
-    for(let i=-width/2+3;i<width/2;i+=7) {
-
-      box(
-        x+i,
-        height/2,
-        z+side*(depth/2+0.15),
-        0.5,height,0.3,
-        lightConcrete,
+        i, 0.02, 0,
+        13, 0.08, 270,
+        roadMat,
         false
-      );
-    }
-  }
-
-  // Window rows
-  for(let y=4;y<height-3;y+=4) {
-
-    for(let i=-width/2+3;i<width/2-2;i+=6) {
-
-      createWindow(
-        x+i+2,
-        y,
-        z+depth/2+0.2,
-        3.7,
-        2.4,
-        glassBlue,
-        "front"
-      );
-
-      createWindow(
-        x+width/2+0.2,
-        y,
-        z+i+2,
-        3.7,
-        2.4,
-        glassBlue,
-        "side"
-      );
-    }
-
-    // Floor bands
-    box(
-      x,y+1.8,z+depth/2+0.35,
-      width,0.25,0.35,
-      lightConcrete,
-      false
     );
-  }
 
-  // Balconies
-  if(Math.random()>0.45) {
+    // East-west roads
+    box(
+        0, 0.02, i,
+        270, 0.08, 13,
+        roadMat,
+        false
+    );
 
-    for(let y=8;y<height-5;y+=8) {
-
-      for(let i=-width/2+5;i<width/2-4;i+=12) {
-
+    // Road center markings
+    for (let z = -130; z < 130; z += 12) {
         box(
-          x+i,
-          y,
-          z+depth/2+1.2,
-          8,0.25,2,
-          darkConcrete
+            i, 0.09, z,
+            0.18, 0.025, 5,
+            yellowLineMat,
+            false
         );
-
-        box(
-          x+i,
-          y+0.8,
-          z+depth/2+2,
-          8,1.2,0.12,
-          metal,
-          false
-        );
-      }
     }
-  }
 
-  // Roof edge
-  box(
-    x,height+0.5,z,
-    width+1,1,depth+1,
-    darkConcrete
-  );
-
-  // Rooftop mechanical structures
-  box(
-    x+width*0.2,
-    height+2.5,
-    z,
-    width*0.3,4,depth*0.3,
-    concrete
-  );
-
-  // Entrance
-  box(
-    x,
-    2.2,
-    z+depth/2+0.3,
-    5,4.4,0.25,
-    glassDark
-  );
-
-  // Entrance canopy
-  box(
-    x,
-    5,
-    z+depth/2+2,
-    8,0.4,4,
-    metal
-  );
+    for (let x = -130; x < 130; x += 12) {
+        box(
+            x, 0.09, i,
+            5, 0.025, 0.18,
+            yellowLineMat,
+            false
+        );
+    }
 }
 
-// ===========================================
-// GLASS SKYSCRAPER
-// ===========================================
+// ======================================
+// SIDEWALKS
+// ======================================
 
-function createGlassTower(
-  x,z,width,depth,height
-) {
+for (let i = -120; i <= 120; i += 40) {
 
-  // Tower body
-  box(
-    x,height/2,z,
-    width,height,depth,
-    glassDark
-  );
-
-  // Curtain wall grid
-  for(let y=3;y<height;y+=3.5) {
-
-    // Front glass panels
-    for(let i=-width/2+2;i<width/2;i+=4) {
-
-      createWindow(
-        x+i+1.5,
-        y,
-        z+depth/2+0.12,
-        3,
-        2.8,
-        glassBlue,
-        "front"
-      );
-
-      createWindow(
-        x+width/2+0.12,
-        y,
-        z+i+1.5,
-        3,
-        2.8,
-        glassBright,
-        "side"
-      );
-    }
-
-    // Horizontal steel bands
     box(
-      x,
-      y+1.5,
-      z+depth/2+0.3,
-      width,0.15,0.35,
-      metal,
-      false
+        i - 8, 0.08, 0,
+        2.5, 0.18, 270,
+        sidewalkMat,
+        false
     );
-  }
 
-  // Corner metal columns
-  for(let sx of [-1,1]) {
+    box(
+        i + 8, 0.08, 0,
+        2.5, 0.18, 270,
+        sidewalkMat,
+        false
+    );
 
-    for(let sz of [-1,1]) {
+    box(
+        0, 0.08, i - 8,
+        270, 0.18, 2.5,
+        sidewalkMat,
+        false
+    );
 
-      box(
-        x+sx*(width/2),
-        height/2,
-        z+sz*(depth/2),
-        0.5,height,0.5,
-        metal
-      );
+    box(
+        0, 0.08, i + 8,
+        270, 0.18, 2.5,
+        sidewalkMat,
+        false
+    );
+}
+
+// ======================================
+// CROSSWALKS
+// ======================================
+
+for (let road = -120; road <= 120; road += 40) {
+    for (let other = -120; other <= 120; other += 40) {
+
+        for (let stripe = -5; stripe <= 5; stripe += 2) {
+
+            box(
+                road + stripe,
+                0.11,
+                other - 8,
+                1.1,
+                0.025,
+                4,
+                whiteLineMat,
+                false
+            );
+
+            box(
+                road - 8,
+                0.11,
+                other + stripe,
+                4,
+                0.025,
+                1.1,
+                whiteLineMat,
+                false
+            );
+        }
     }
-  }
+}
 
-  // Crown
-  box(
-    x,height+1,z,
-    width+2,2,depth+2,
-    metal
-  );
+// ======================================
+// BUILDING CREATION
+// ======================================
 
-  // Rooftop crown structure
-  box(
-    x,height+6,z,
-    width*0.35,10,depth*0.35,
-    glassDark
-  );
+function createBuilding(x, z, width, depth, height, style) {
 
-  // Entrance lobby
-  box(
-    x,
-    3,
-    z+depth/2+0.3,
-    width*0.55,
-    6,
+    const baseY = 0.2;
+
+    const concrete = pick(concreteMats);
+    const glass = pick(glassMats);
+
+    // Main dark concrete body
+    box(
+        x,
+        baseY + height / 2,
+        z,
+        width,
+        height,
+        depth,
+        concrete
+    );
+
+    // Ground floor / lobby
+    box(
+        x,
+        baseY + 2,
+        z,
+        width + 0.15,
+        4,
+        depth + 0.15,
+        darkGlass
+    );
+
+    // Glass windows on front and back
+    const floors = Math.floor(height / 3.5);
+
+    for (let floor = 1; floor < floors; floor++) {
+
+        const y = baseY + floor * 3.5;
+
+        // Front face
+        for (let wx = -width / 2 + 1; wx < width / 2 - 1; wx += 2.5) {
+
+            box(
+                x + wx,
+                y,
+                z + depth / 2 + 0.04,
+                1.7,
+                2.2,
+                0.08,
+                Math.random() > 0.8 ? windowLightMat : glass,
+                false
+            );
+
+            // Back face
+            box(
+                x + wx,
+                y,
+                z - depth / 2 - 0.04,
+                1.7,
+                2.2,
+                0.08,
+                glass,
+                false
+            );
+        }
+
+        // Side face windows
+        for (let wz = -depth / 2 + 1; wz < depth / 2 - 1; wz += 2.5) {
+
+            box(
+                x + width / 2 + 0.04,
+                y,
+                z + wz,
+                0.08,
+                2.2,
+                1.7,
+                glass,
+                false
+            );
+
+            box(
+                x - width / 2 - 0.04,
+                y,
+                z + wz,
+                0.08,
+                2.2,
+                1.7,
+                glass,
+                false
+            );
+        }
+    }
+
+    // Horizontal concrete floor bands
+    for (let floor = 1; floor < floors; floor += 3) {
+
+        const y = baseY + floor * 3.5;
+
+        box(
+            x,
+            y,
+            z + depth / 2 + 0.08,
+            width,
+            0.18,
+            0.16,
+            concrete,
+            false
+        );
+
+        box(
+            x,
+            y,
+            z - depth / 2 - 0.08,
+            width,
+            0.18,
+            0.16,
+            concrete,
+            false
+        );
+    }
+
+    // Roof parapet
+    box(
+        x,
+        baseY + height + 0.6,
+        z,
+        width + 0.5,
+        1.2,
+        depth + 0.5,
+        metalMat
+    );
+
+    // Rooftop mechanical units
+    const units = Math.floor(random(2, 6));
+
+    for (let i = 0; i < units; i++) {
+
+        const unitW = random(1.5, 3.5);
+        const unitH = random(1, 2.5);
+        const unitD = random(1.5, 3.5);
+
+        box(
+            x + random(-width / 3, width / 3),
+            baseY + height + 1.3 + unitH / 2,
+            z + random(-depth / 3, depth / 3),
+            unitW,
+            unitH,
+            unitD,
+            metalMat
+        );
+    }
+
+    // Some buildings get an additional glass crown
+    if (style === "tower") {
+
+        box(
+            x,
+            baseY + height + 2.5,
+            z,
+            width * 0.65,
+            4,
+            depth * 0.65,
+            darkGlass
+        );
+
+        box(
+            x,
+            baseY + height + 5,
+            z,
+            width * 0.35,
+            1,
+            depth * 0.35,
+            metalMat
+        );
+    }
+}
+
+// ======================================
+// BUILD THE CITY BLOCKS
+// ======================================
+
+for (let bx = -100; bx <= 100; bx += 40) {
+
+    for (let bz = -100; bz <= 100; bz += 40) {
+
+        // Leave the central block open as a city plaza
+        if (bx === -20 && bz === -20) {
+            continue;
+        }
+
+        const centerX = bx + 20;
+        const centerZ = bz + 20;
+
+        // Multiple buildings in each block
+        for (let i = 0; i < 5; i++) {
+
+            const x = centerX + random(-12, 12);
+            const z = centerZ + random(-12, 12);
+
+            const width = random(7, 12);
+            const depth = random(7, 12);
+
+            let height = random(18, 55);
+            let style = "normal";
+
+            // Tall towers toward the center
+            if (Math.abs(centerX) < 50 && Math.abs(centerZ) < 50) {
+                height = random(55, 105);
+                style = "tower";
+            }
+
+            // Some shorter buildings around the outskirts
+            if (Math.abs(centerX) > 75 || Math.abs(centerZ) > 75) {
+                height = random(12, 30);
+            }
+
+            createBuilding(
+                x,
+                z,
+                width,
+                depth,
+                height,
+                style
+            );
+        }
+    }
+}
+
+// ======================================
+// CITY PLAZA
+// ======================================
+
+const plazaMat = new THREE.MeshStandardMaterial({
+    color: 0x343d45,
+    roughness: 0.8
+});
+
+box(
+    -20,
+    0.12,
+    -20,
+    28,
     0.25,
-    glassBright
-  );
-}
+    28,
+    plazaMat,
+    false
+);
 
-// ===========================================
-// CITY BLOCKS
-// ===========================================
-
-for(let x=-250;x<=250;x+=100) {
-
-  for(let z=-250;z<=250;z+=100) {
-
-    // Building lot positions
-    const spots=[
-      [-30,-30],
-      [30,30],
-      [-30,30],
-      [30,-30]
-    ];
-
-    for(let i=0;i<spots.length;i++) {
-
-      const bx=x+spots[i][0];
-      const bz=z+spots[i][1];
-
-      // Keep central plaza clear
-      if(Math.abs(bx)<80 && Math.abs(bz)<80) {
-        continue;
-      }
-
-      const width=30+Math.random()*10;
-      const depth=30+Math.random()*10;
-
-      const height=20+Math.random()*45;
-
-      if(Math.random()>0.7) {
-
-        createGlassTower(
-          bx,bz,
-          width*0.8,
-          depth*0.8,
-          75+Math.random()*100
-        );
-
-      } else {
-
-        createConcreteBuilding(
-          bx,bz,
-          width,
-          depth,
-          height
-        );
-      }
-    }
-  }
-}
-
-// ===========================================
-// CENTRAL PLAZA
-// ===========================================
-
+// Plaza paths
 box(
-  0,0,0,
-  70,0.2,70,
-  sidewalk
+    -20,
+    0.28,
+    -20,
+    2,
+    0.05,
+    25,
+    sidewalkMat,
+    false
 );
 
 box(
-  0,0.15,0,
-  30,0.3,30,
-  mat(0x6f8770)
+    -20,
+    0.28,
+    -20,
+    25,
+    0.05,
+    2,
+    sidewalkMat,
+    false
 );
 
-// Plaza planters
-for(let i=-1;i<=1;i+=2) {
+// Plaza fountain
+const fountainMat = new THREE.MeshStandardMaterial({
+    color: 0x315a70,
+    metalness: 0.4,
+    roughness: 0.2
+});
 
-  for(let j=-1;j<=1;j+=2) {
+const fountain = new THREE.Mesh(
+    new THREE.CylinderGeometry(5, 5, 0.7, 32),
+    fountainMat
+);
 
-    box(
-      i*22,
-      1,
-      j*22,
-      8,2,8,
-      darkConcrete
+fountain.position.set(-20, 0.7, -20);
+scene.add(fountain);
+
+const water = new THREE.Mesh(
+    new THREE.CylinderGeometry(4, 4, 0.1, 32),
+    new THREE.MeshStandardMaterial({
+        color: 0x447d9b,
+        metalness: 0.7,
+        roughness: 0.12
+    })
+);
+
+water.position.set(-20, 1.1, -20);
+scene.add(water);
+
+// ======================================
+// TREES
+// ======================================
+
+const trunkMat = new THREE.MeshStandardMaterial({
+    color: 0x29231e,
+    roughness: 1
+});
+
+const leavesMat = new THREE.MeshStandardMaterial({
+    color: 0x254333,
+    roughness: 0.9
+});
+
+function createTree(x, z) {
+
+    const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.3, 0.45, 4, 8),
+        trunkMat
     );
 
-    // Small trees
-    box(
-      i*22,
-      4,
-      j*22,
-      1,5,1,
-      treeTrunk
+    trunk.position.set(x, 2, z);
+    trunk.castShadow = true;
+    scene.add(trunk);
+
+    const leaves = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(random(2, 3.2), 1),
+        leavesMat
     );
 
-    const leaves=new THREE.Mesh(
-      new THREE.SphereGeometry(4,12,12),
-      treeLeaves
-    );
-
-    leaves.position.set(
-      i*22,
-      8,
-      j*22
-    );
-
-    leaves.castShadow=true;
+    leaves.position.set(x, 5, z);
+    leaves.castShadow = true;
+    leaves.receiveShadow = true;
 
     scene.add(leaves);
-  }
 }
 
-// ===========================================
-// STREET TREES
-// ===========================================
+for (let road = -120; road <= 120; road += 40) {
 
-for(let p=-280;p<=280;p+=40) {
+    for (let z = -125; z <= 125; z += 15) {
 
-  for(let side of [-1,1]) {
-
-    for(let axis of [0,1]) {
-
-      const x=axis===0?p:side*19;
-      const z=axis===1?p:side*19;
-
-      // Avoid central plaza
-      if(Math.abs(x)<45 && Math.abs(z)<45) {
-        continue;
-      }
-
-      box(
-        x,
-        3,
-        z,
-        0.8,6,0.8,
-        treeTrunk
-      );
-
-      const leaves=new THREE.Mesh(
-        new THREE.SphereGeometry(
-          3.5,10,10
-        ),
-        treeLeaves
-      );
-
-      leaves.position.set(
-        x,7,z
-      );
-
-      leaves.castShadow=true;
-
-      scene.add(leaves);
+        createTree(road + 10.5, z);
+        createTree(road - 10.5, z);
     }
-  }
+
+    for (let x = -125; x <= 125; x += 15) {
+
+        createTree(x, road + 10.5);
+        createTree(x, road - 10.5);
+    }
 }
 
-// ===========================================
-// CAMERA CONTROLS
-// ===========================================
+// ======================================
+// STREETLIGHTS
+// ======================================
 
-const keys={};
-
-window.addEventListener("keydown",e=>{
-  keys[e.key.toLowerCase()]=true;
-
-  if(e.key.toLowerCase()==="r") {
-    camera.position.set(0,65,115);
-    yaw=0;
-    pitch=-0.35;
-  }
+const poleMat = new THREE.MeshStandardMaterial({
+    color: 0x20272d,
+    metalness: 0.6,
+    roughness: 0.5
 });
 
-window.addEventListener("keyup",e=>{
-  keys[e.key.toLowerCase()]=false;
+const lampMat = new THREE.MeshStandardMaterial({
+    color: 0xd5c8a5,
+    emissive: 0xffc982,
+    emissiveIntensity: 0.7
 });
 
-let dragging=false;
-let lastX=0;
-let lastY=0;
+function createStreetlight(x, z) {
 
-let yaw=0;
-let pitch=-0.35;
-
-renderer.domElement.addEventListener(
-  "mousedown",e=>{
-    dragging=true;
-    lastX=e.clientX;
-    lastY=e.clientY;
-  }
-);
-
-window.addEventListener("mouseup",()=>{
-  dragging=false;
-});
-
-window.addEventListener("mousemove",e=>{
-
-  if(!dragging) return;
-
-  const dx=e.clientX-lastX;
-  const dy=e.clientY-lastY;
-
-  lastX=e.clientX;
-  lastY=e.clientY;
-
-  yaw-=dx*0.004;
-  pitch-=dy*0.004;
-
-  pitch=Math.max(
-    -1.35,
-    Math.min(1.35,pitch)
-  );
-});
-
-renderer.domElement.addEventListener(
-  "wheel",e=>{
-
-    camera.position.addScaledVector(
-      camera.getWorldDirection(
-        new THREE.Vector3()
-      ),
-      e.deltaY*0.08
+    const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.12, 0.18, 7, 8),
+        poleMat
     );
-  }
-);
 
-// ===========================================
-// CAMERA MOVEMENT
-// ===========================================
+    pole.position.set(x, 3.5, z);
+    scene.add(pole);
 
-const forward=new THREE.Vector3();
-const right=new THREE.Vector3();
-
-function updateMovement(dt) {
-
-  const speed=keys["shift"]?100:45;
-
-  forward.set(
-    -Math.sin(yaw),
-    0,
-    -Math.cos(yaw)
-  );
-
-  right.set(
-    Math.cos(yaw),
-    0,
-    -Math.sin(yaw)
-  );
-
-  if(keys["w"]) {
-    camera.position.addScaledVector(
-      forward,speed*dt
+    const arm = box(
+        x + 1.3,
+        6.7,
+        z,
+        2.6,
+        0.15,
+        0.15,
+        poleMat
     );
-  }
 
-  if(keys["s"]) {
-    camera.position.addScaledVector(
-      forward,-speed*dt
+    const lamp = new THREE.Mesh(
+        new THREE.BoxGeometry(0.7, 0.25, 0.5),
+        lampMat
     );
-  }
 
-  if(keys["a"]) {
-    camera.position.addScaledVector(
-      right,-speed*dt
-    );
-  }
-
-  if(keys["d"]) {
-    camera.position.addScaledVector(
-      right,speed*dt
-    );
-  }
-
-  if(keys["q"]) {
-    camera.position.y-=speed*dt;
-  }
-
-  if(keys["e"]) {
-    camera.position.y+=speed*dt;
-  }
-
-  camera.lookAt(
-    camera.position.x-Math.sin(yaw)*100,
-    camera.position.y+Math.sin(pitch)*100,
-    camera.position.z-Math.cos(yaw)*100
-  );
+    lamp.position.set(x + 2.4, 6.6, z);
+    scene.add(lamp);
 }
 
-// ===========================================
-// MAIN LOOP
-// ===========================================
+for (let road = -120; road <= 120; road += 40) {
 
-let lastTime=performance.now();
+    for (let z = -110; z <= 110; z += 35) {
+        createStreetlight(road + 9, z);
+    }
 
-function animate(now) {
-
-  requestAnimationFrame(animate);
-
-  const dt=Math.min(
-    (now-lastTime)/1000,
-    0.05
-  );
-
-  lastTime=now;
-
-  updateMovement(dt);
-
-  renderer.render(scene,camera);
+    for (let x = -110; x <= 110; x += 35) {
+        createStreetlight(x, road + 9);
+    }
 }
 
-requestAnimationFrame(animate);
+// ======================================
+// CAMERA AND CONTROLS
+// ======================================
 
-// ===========================================
+let yaw = 0;
+let pitch = -0.12;
+
+let moveForward = false;
+let moveBackward = false;
+let moveLeft = false;
+let moveRight = false;
+let moveUp = false;
+let moveDown = false;
+let fastMove = false;
+
+let mouseDown = false;
+let lastMouseX = 0;
+let lastMouseY = 0;
+
+const movement = new THREE.Vector3();
+const direction = new THREE.Vector3();
+
+function updateCameraDirection() {
+
+    direction.set(
+        Math.sin(yaw) * Math.cos(pitch),
+        Math.sin(pitch),
+        -Math.cos(yaw) * Math.cos(pitch)
+    );
+
+    camera.lookAt(
+        camera.position.x + direction.x,
+        camera.position.y + direction.y,
+        camera.position.z + direction.z
+    );
+}
+
+updateCameraDirection();
+
+window.addEventListener("keydown", (e) => {
+
+    if (e.code === "KeyW") moveForward = true;
+    if (e.code === "KeyS") moveBackward = true;
+    if (e.code === "KeyA") moveLeft = true;
+    if (e.code === "KeyD") moveRight = true;
+    if (e.code === "Space") moveUp = true;
+    if (e.code === "ControlLeft" || e.code === "ControlRight") moveDown = true;
+    if (e.code === "ShiftLeft" || e.code === "ShiftRight") fastMove = true;
+
+});
+
+window.addEventListener("keyup", (e) => {
+
+    if (e.code === "KeyW") moveForward = false;
+    if (e.code === "KeyS") moveBackward = false;
+    if (e.code === "KeyA") moveLeft = false;
+    if (e.code === "KeyD") moveRight = false;
+    if (e.code === "Space") moveUp = false;
+    if (e.code === "ControlLeft" || e.code === "ControlRight") moveDown = false;
+    if (e.code === "ShiftLeft" || e.code === "ShiftRight") fastMove = false;
+
+});
+
+renderer.domElement.addEventListener("mousedown", (e) => {
+
+    mouseDown = true;
+
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+
+});
+
+window.addEventListener("mouseup", () => {
+    mouseDown = false;
+});
+
+window.addEventListener("mousemove", (e) => {
+
+    if (!mouseDown) return;
+
+    const dx = e.clientX - lastMouseX;
+    const dy = e.clientY - lastMouseY;
+
+    yaw -= dx * 0.004;
+    pitch -= dy * 0.004;
+
+    pitch = Math.max(-1.4, Math.min(1.4, pitch));
+
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+
+    updateCameraDirection();
+
+});
+
+window.addEventListener("wheel", (e) => {
+
+    camera.position.addScaledVector(direction, e.deltaY * 0.025);
+
+});
+
+// ======================================
+// GAME LOOP
+// ======================================
+
+function animate() {
+
+    requestAnimationFrame(animate);
+
+    const speed = fastMove ? 1.5 : 0.6;
+
+    movement.set(0, 0, 0);
+
+    if (moveForward) movement.add(direction);
+    if (moveBackward) movement.sub(direction);
+
+    if (moveLeft) {
+        movement.x -= Math.cos(yaw);
+        movement.z -= Math.sin(yaw);
+    }
+
+    if (moveRight) {
+        movement.x += Math.cos(yaw);
+        movement.z += Math.sin(yaw);
+    }
+
+    if (moveUp) movement.y += 1;
+    if (moveDown) movement.y -= 1;
+
+    if (movement.length() > 0) {
+        movement.normalize();
+        camera.position.addScaledVector(movement, speed);
+    }
+
+    updateCameraDirection();
+
+    renderer.render(scene, camera);
+
+}
+
+animate();
+
+document.getElementById("loading").style.display = "none";
+
+// ======================================
 // RESIZE
-// ===========================================
+// ======================================
 
-window.addEventListener("resize",()=>{
+window.addEventListener("resize", () => {
 
-  camera.aspect=
-    window.innerWidth/window.innerHeight;
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
 
-  camera.updateProjectionMatrix();
+    renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
 
-  renderer.setSize(
-    window.innerWidth,
-    window.innerHeight
-  );
 });
-
-document.getElementById("loading").style.display="none";
 
 </script>
 </body>
