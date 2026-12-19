@@ -4,59 +4,100 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Open City 3D</title>
+<title>Vibe-Game | Open City</title>
 
 <style>
+* { box-sizing: border-box; }
+
 body {
   margin: 0;
   overflow: hidden;
-  background: #87ceeb;
   font-family: Arial, sans-serif;
+  background: #87ceeb;
   color: white;
 }
+
+canvas {
+  display: block;
+}
+
 #hud {
-  position: absolute;
+  position: fixed;
   top: 15px;
   left: 15px;
-  background: #111c;
+  background: rgba(12,18,25,.85);
   padding: 15px;
-  border-radius: 10px;
-  font-size: 16px;
-  line-height: 1.7;
+  border-radius: 12px;
+  line-height: 1.8;
+  border: 1px solid #444;
+  z-index: 5;
 }
+
+#title {
+  color: #55ff99;
+  font-size: 22px;
+  font-weight: bold;
+}
+
 #help {
-  position: absolute;
+  position: fixed;
   bottom: 15px;
   left: 15px;
-  background: #111c;
-  padding: 12px;
+  background: rgba(12,18,25,.85);
+  padding: 14px;
   border-radius: 10px;
-  font-size: 14px;
+  line-height: 1.7;
+  z-index: 5;
 }
+
 #message {
-  position: absolute;
-  top: 45%;
+  position: fixed;
+  top: 40%;
   width: 100%;
   text-align: center;
-  font-size: 30px;
+  font-size: 26px;
+  font-weight: bold;
   text-shadow: 2px 2px 5px black;
   pointer-events: none;
 }
+
 #crosshair {
-  position: absolute;
-  top: 50%;
+  position: fixed;
   left: 50%;
+  top: 50%;
+  transform: translate(-50%,-50%);
   font-size: 25px;
-  transform: translate(-50%, -50%);
   pointer-events: none;
 }
+
+#start {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,.65);
+  z-index: 10;
+}
+
+#startBox {
+  background: #18212b;
+  border: 1px solid #44cc88;
+  border-radius: 16px;
+  padding: 30px;
+  text-align: center;
+  max-width: 450px;
+}
+
 button {
-  background: #22aa55;
-  color: white;
-  border: none;
-  padding: 10px;
-  border-radius: 5px;
+  padding: 14px 25px;
+  background: #22bb66;
+  border: 0;
+  border-radius: 8px;
+  font-size: 18px;
+  font-weight: bold;
   cursor: pointer;
+  color: white;
 }
 </style>
 </head>
@@ -64,579 +105,1002 @@ button {
 <body>
 
 <div id="hud">
-  <b>OPEN CITY 3D</b><br>
+  <div id="title">VIBE-GAME</div>
+  CITY LIFE<br>
   Cash: $<span id="cash">1000</span><br>
   Health: <span id="health">100</span><br>
-  Weapon: <span id="weapon">None</span><br>
-  Ammo: <span id="ammo">0</span><br>
   Vehicle: <span id="vehicle">On Foot</span>
 </div>
 
 <div id="help">
-WASD: Move / Drive<br>
-E: Enter or exit car<br>
-B: Weapon shop (near shop)<br>
-Mouse click: Shoot<br>
-R: Reload<br>
-Shift: Run<br>
-Space: Brake
+  W A S D — Move<br>
+  SHIFT — Run<br>
+  Mouse — Look around<br>
+  E — Enter / exit car<br>
+  B — Weapon shop<br>
+  SPACE — Brake car
 </div>
 
 <div id="message"></div>
 <div id="crosshair">+</div>
 
+<div id="start">
+  <div id="startBox">
+    <h1 style="color:#55ff99">VIBE-GAME</h1>
+    <h3>Open City</h3>
+    <p>Explore the city in third-person 3D.</p>
+    <p>WASD to walk. Shift to run. Mouse to look around.</p>
+    <button id="play">ENTER CITY</button>
+  </div>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
 <script>
 if (!window.THREE) {
-  document.getElementById("message").textContent =
-    "Three.js failed to load. Check your internet connection.";
-  throw new Error("Three.js unavailable");
+  document.getElementById("startBox").innerHTML =
+    "<h2>Three.js failed to load</h2><p>Please check your internet connection and reload.</p>";
+  throw new Error("Three.js failed to load");
 }
 
-// ========================
-// GAME SETUP
-// ========================
+// =====================================
+// GRAPHICS
+// =====================================
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 80, 450);
+
+scene.background = new THREE.Color(0x9bc7e8);
+scene.fog = new THREE.Fog(0x9bc7e8, 180, 650);
 
 const camera = new THREE.PerspectiveCamera(
-  70, window.innerWidth / window.innerHeight, 0.1, 1000
+  65,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  1200
 );
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+
+renderer.setPixelRatio(
+  Math.min(window.devicePixelRatio, 1.5)
+);
+
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x445533, 2));
+// =====================================
+// LIGHTING
+// =====================================
 
-const sun = new THREE.DirectionalLight(0xffffff, 2);
-sun.position.set(100, 150, 100);
+scene.add(
+  new THREE.HemisphereLight(
+    0xddeeff,
+    0x445544,
+    1.6
+  )
+);
+
+const sun = new THREE.DirectionalLight(
+  0xfff2dd,
+  2.7
+);
+
+sun.position.set(180, 250, 100);
 sun.castShadow = true;
+
+sun.shadow.mapSize.width = 2048;
+sun.shadow.mapSize.height = 2048;
+
+sun.shadow.camera.left = -180;
+sun.shadow.camera.right = 180;
+sun.shadow.camera.top = 180;
+sun.shadow.camera.bottom = -180;
+
 scene.add(sun);
 
-// ========================
+// =====================================
 // MATERIALS
-// ========================
+// =====================================
 
-const mat = color => new THREE.MeshStandardMaterial({ color });
+function material(color, roughness=0.8, metalness=0) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness,
+    metalness
+  });
+}
 
-const grass = mat(0x559944);
-const roadMat = mat(0x303238);
-const sidewalkMat = mat(0x999999);
-const white = mat(0xffffff);
+const asphalt = material(0x30343a);
+const sidewalk = material(0x999b9c);
+const grass = material(0x597b48);
+const concrete = material(0xaaa9a4);
+const white = material(0xf0eee5);
+const yellow = material(0xe8c84b);
 
-// ========================
-// WORLD
-// ========================
-
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(500, 500),
-  grass
+const glass = material(
+  0x557b9b,
+  0.22,
+  0.25
 );
-ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.1;
-ground.receiveShadow = true;
-scene.add(ground);
 
-const buildings = [];
-const obstacles = [];
+const buildingMaterials = [
+  material(0xb9b4aa),
+  material(0x8e979d),
+  material(0xaaa2a0),
+  material(0x6e7c87),
+  material(0xc6c0b5),
+  material(0x7d827e),
+  material(0x9b9388),
+  material(0x647987)
+];
 
-function box(x, y, z, sx, sy, sz, material) {
+// =====================================
+// WORLD
+// =====================================
+
+function createBox(
+  x,y,z,
+  width,height,depth,
+  mat,
+  shadows=true
+) {
   const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(sx, sy, sz),
-    material
+    new THREE.BoxGeometry(width,height,depth),
+    mat
   );
-  mesh.position.set(x, y, z);
-  mesh.castShadow = true;
+
+  mesh.position.set(x,y,z);
+
+  mesh.castShadow = shadows;
   mesh.receiveShadow = true;
+
   scene.add(mesh);
+
   return mesh;
 }
 
-// Roads crossing the city
-for (let i = -200; i <= 200; i += 50) {
-  box(i, 0, 0, 18, 0.15, 450, roadMat);
-  box(0, 0, i, 450, 0.15, 18, roadMat);
-}
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(1000,1000),
+  grass
+);
 
-// Road lane markings
-for (let i = -200; i <= 200; i += 25) {
-  for (let j = -200; j <= 200; j += 50) {
-    box(i, 0.09, j, 0.5, 0.02, 8, white);
-    box(j, 0.09, i, 8, 0.02, 0.5, white);
+ground.rotation.x = -Math.PI/2;
+ground.position.y = -0.1;
+ground.receiveShadow = true;
+
+scene.add(ground);
+
+// =====================================
+// ROADS
+// =====================================
+
+const roadPositions = [];
+
+for (let p=-250; p<=250; p+=100) {
+
+  roadPositions.push(p);
+
+  createBox(
+    p,0,0,
+    22,0.15,600,
+    asphalt
+  );
+
+  createBox(
+    0,0,p,
+    600,0.15,22,
+    asphalt
+  );
+
+  // Sidewalks
+  for (let side of [-1,1]) {
+
+    createBox(
+      p + side*14,
+      0.1,
+      0,
+      5,0.2,600,
+      sidewalk
+    );
+
+    createBox(
+      0,
+      0.1,
+      p + side*14,
+      600,0.2,5,
+      sidewalk
+    );
+  }
+
+  // Dashed road markings
+  for (let z=-280;z<280;z+=18) {
+
+    createBox(
+      p,0.09,z,
+      0.3,0.03,8,
+      yellow,
+      false
+    );
+  }
+
+  for (let x=-280;x<280;x+=18) {
+
+    createBox(
+      x,0.09,p,
+      8,0.03,0.3,
+      yellow,
+      false
+    );
   }
 }
 
-// City buildings
-const buildingColors = [
-  0xcccccc, 0xbbbbbb, 0x998877,
-  0x667788, 0x887766, 0xddddcc,
-  0x555566, 0x99aabb
-];
+// =====================================
+// BUILDINGS
+// =====================================
 
-for (let x = -175; x <= 175; x += 50) {
-  for (let z = -175; z <= 175; z += 50) {
+const buildings = [];
 
-    if (Math.random() < 0.15) continue;
+function createBuilding(x,z) {
 
-    const width = 18 + Math.random() * 14;
-    const depth = 18 + Math.random() * 14;
-    const height = 12 + Math.random() * 50;
+  const width = 25 + Math.random()*22;
+  const depth = 25 + Math.random()*22;
 
-    const material = mat(
-      buildingColors[
-        Math.floor(Math.random() * buildingColors.length)
-      ]
+  const height = 25 + Math.random()*95;
+
+  const baseMaterial =
+    buildingMaterials[
+      Math.floor(Math.random()*buildingMaterials.length)
+    ];
+
+  // Main building
+  const building = createBox(
+    x,
+    height/2,
+    z,
+    width,
+    height,
+    depth,
+    baseMaterial
+  );
+
+  buildings.push(building);
+
+  // Roof
+  createBox(
+    x,
+    height+0.5,
+    z,
+    width+1,
+    1,
+    depth+1,
+    concrete
+  );
+
+  // Rooftop mechanical room
+  if (Math.random()>0.45) {
+
+    createBox(
+      x,
+      height+3,
+      z,
+      width*0.35,
+      5,
+      depth*0.35,
+      concrete
     );
+  }
 
-    const b = box(
-      x + 15, height / 2, z + 15,
-      width, height, depth, material
-    );
+  // Glass window bands
+  for (let y=5;y<height-3;y+=5) {
 
-    buildings.push(b);
-    obstacles.push(b);
+    for (let side of [-1,1]) {
 
-    // Windows
-    const windowMat = mat(0x88ccff);
+      createBox(
+        x+side*(width/2+0.06),
+        y,
+        z,
+        0.12,
+        2.8,
+        depth*0.75,
+        glass,
+        false
+      );
 
-    for (let floor = 3; floor < height - 2; floor += 5) {
-      for (let side = -1; side <= 1; side += 2) {
-        box(
-          b.position.x + side * (width / 2 + 0.03),
-          floor,
-          b.position.z,
-          0.1, 2, 3, windowMat
-        );
-
-        box(
-          b.position.x,
-          floor,
-          b.position.z + side * (depth / 2 + 0.03),
-          3, 2, 0.1, windowMat
-        );
-      }
+      createBox(
+        x,
+        y,
+        z+side*(depth/2+0.06),
+        width*0.75,
+        2.8,
+        0.12,
+        glass,
+        false
+      );
     }
   }
+
+  // Entrance
+  createBox(
+    x,
+    2,
+    z+depth/2+0.1,
+    4,
+    4,
+    0.2,
+    material(0x383d43)
+  );
 }
 
-// ========================
-// SHOP
-// ========================
+// City blocks
+for (let x=-250;x<250;x+=100) {
 
-const shop = box(
-  10, 3, 10,
-  12, 6, 12,
-  mat(0x22aa55)
+  for (let z=-250;z<250;z+=100) {
+
+    const bx=x+50;
+    const bz=z+50;
+
+    // Leave a starting area open
+    if (Math.abs(bx)<80 && Math.abs(bz)<80) {
+      continue;
+    }
+
+    createBuilding(
+      bx-23,
+      bz-23
+    );
+
+    createBuilding(
+      bx+23,
+      bz+23
+    );
+  }
+}
+
+// =====================================
+// STREETLIGHTS
+// =====================================
+
+const lampMaterial = material(
+  0xfff1bb,
+  0.3,
+  0
 );
 
-const shopSign = box(
-  10, 7, 10,
-  10, 1, 1,
-  mat(0xffff00)
-);
+for (let p=-250;p<=250;p+=50) {
 
-obstacles.push(shop);
+  for (let side of [-1,1]) {
 
-// ========================
-// PLAYER
-// ========================
+    const x=p+side*17;
+
+    createBox(
+      x,
+      4,
+      -30,
+      0.4,
+      8,
+      0.4,
+      material(0x444444)
+    );
+
+    createBox(
+      x+1,
+      8,
+      -30,
+      2,
+      0.3,
+      0.3,
+      lampMaterial
+    );
+  }
+}
+
+// =====================================
+// PLAYER CHARACTER
+// =====================================
 
 const player = new THREE.Group();
 
-const body = new THREE.Mesh(
-  new THREE.BoxGeometry(1.2, 2, 0.8),
-  mat(0x2255ff)
-);
-body.position.y = 1;
-body.castShadow = true;
-player.add(body);
-
-const head = new THREE.Mesh(
-  new THREE.SphereGeometry(0.45, 16, 16),
-  mat(0xffcc99)
-);
-head.position.y = 2.35;
-player.add(head);
-
 scene.add(player);
 
-player.position.set(0, 0, 35);
+const skin = material(0xc58b62);
+const shirt = material(0x2555aa);
+const pants = material(0x252b36);
+const shoes = material(0x151515);
 
-let walking = true;
-let cash = 1000;
-let health = 100;
-let weapon = false;
-let ammo = 0;
+function limb(
+  width,
+  height,
+  depth,
+  mat,
+  x,
+  y,
+  z
+) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(width,height,depth),
+    mat
+  );
 
-// ========================
+  mesh.position.set(x,y,z);
+  mesh.castShadow = true;
+
+  return mesh;
+}
+
+// Torso
+const torso = limb(
+  0.9,1.1,0.5,
+  shirt,
+  0,1.55,0
+);
+
+player.add(torso);
+
+// Head
+const head = new THREE.Mesh(
+  new THREE.SphereGeometry(0.32,20,20),
+  skin
+);
+
+head.position.y=2.35;
+head.castShadow=true;
+
+player.add(head);
+
+// Hair
+const hair = limb(
+  0.62,0.2,0.62,
+  material(0x24180f),
+  0,2.57,0
+);
+
+player.add(hair);
+
+// Arms and legs use pivot groups
+function createLimbPivot(
+  x,y,z,
+  length,width,
+  mat
+) {
+
+  const pivot = new THREE.Group();
+
+  pivot.position.set(x,y,z);
+
+  const part = limb(
+    width,
+    length,
+    width,
+    mat,
+    0,-length/2,0
+  );
+
+  pivot.add(part);
+
+  player.add(pivot);
+
+  return pivot;
+}
+
+const leftArm = createLimbPivot(
+  -0.58,2.0,0,
+  0.85,0.28,skin
+);
+
+const rightArm = createLimbPivot(
+  0.58,2.0,0,
+  0.85,0.28,skin
+);
+
+const leftLeg = createLimbPivot(
+  -0.25,1.0,0,
+  0.95,0.35,pants
+);
+
+const rightLeg = createLimbPivot(
+  0.25,1.0,0,
+  0.95,0.35,pants
+);
+
+// Shoes
+const leftShoe = limb(
+  0.36,0.2,0.5,
+  shoes,
+  -0.25,0.12,0.1
+);
+
+const rightShoe = limb(
+  0.36,0.2,0.5,
+  shoes,
+  0.25,0.12,0.1
+);
+
+player.add(leftShoe);
+player.add(rightShoe);
+
+player.position.set(0,0,35);
+
+// =====================================
 // CAR
-// ========================
+// =====================================
 
 const car = new THREE.Group();
 
-const carBody = new THREE.Mesh(
-  new THREE.BoxGeometry(4, 1.3, 7),
-  mat(0xdd2222)
+scene.add(car);
+
+const carPaint = new THREE.MeshStandardMaterial({
+  color:0xc21e25,
+  roughness:0.25,
+  metalness:0.45
+});
+
+const carBody = limb(
+  2.2,0.8,4.5,
+  carPaint,
+  0,1,0
 );
-carBody.position.y = 1;
-carBody.castShadow = true;
+
 car.add(carBody);
 
-const cabin = new THREE.Mesh(
-  new THREE.BoxGeometry(3, 1.2, 3),
-  mat(0x222244)
+const carCabin = limb(
+  1.7,1.0,2.2,
+  glass,
+  0,1.85,-0.2
 );
-cabin.position.set(0, 2, -0.3);
-car.add(cabin);
 
-// Wheels
-const wheels = [];
+car.add(carCabin);
 
-for (let x of [-2, 2]) {
-  for (let z of [-2.4, 2.4]) {
+const wheelMaterial = material(0x111111);
+
+const wheels=[];
+
+for (let x of [-1.15,1.15]) {
+
+  for (let z of [-1.5,1.5]) {
+
     const wheel = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.65, 0.65, 0.5, 16),
-      mat(0x111111)
+      new THREE.CylinderGeometry(
+        0.48,0.48,0.32,20
+      ),
+      wheelMaterial
     );
-    wheel.rotation.z = Math.PI / 2;
-    wheel.position.set(x, 0.65, z);
+
+    wheel.rotation.z=Math.PI/2;
+
+    wheel.position.set(x,0.5,z);
+
     car.add(wheel);
+
     wheels.push(wheel);
   }
 }
 
-scene.add(car);
-car.position.set(0, 0, 35);
+car.position.copy(player.position);
 
-let driving = false;
-let carSpeed = 0;
-let carAngle = 0;
+let driving=false;
+let carSpeed=0;
+let carYaw=0;
 
-// ========================
-// TARGETS
-// ========================
+// =====================================
+// WEAPON SHOP
+// =====================================
 
-const targets = [];
+const shop = createBox(
+  15,4,15,
+  12,8,12,
+  material(0x198b49)
+);
 
-for (let i = 0; i < 12; i++) {
-  const target = new THREE.Mesh(
-    new THREE.BoxGeometry(2, 3, 2),
-    mat(0xff8800)
+createBox(
+  15,8.5,15,
+  10,1,1,
+  material(0xffdd33)
+);
+
+let cash=1000;
+let health=100;
+let hasWeapon=false;
+
+// =====================================
+// SMOOTH CONTROLS
+// =====================================
+
+const keys={};
+
+window.addEventListener("keydown",e=>{
+  keys[e.key.toLowerCase()]=true;
+
+  if(e.key.toLowerCase()==="e") enterCar();
+
+  if(e.key.toLowerCase()==="b") buyWeapon();
+});
+
+window.addEventListener("keyup",e=>{
+  keys[e.key.toLowerCase()]=false;
+});
+
+window.addEventListener("blur",()=>{
+  for(let k in keys) keys[k]=false;
+});
+
+// =====================================
+// MOUSE CAMERA
+// =====================================
+
+let cameraYaw=0;
+let cameraPitch=0.15;
+
+let mouseActive=false;
+
+document.addEventListener("mousemove",e=>{
+
+  if(!mouseActive) return;
+
+  cameraYaw -= e.movementX*0.0025;
+
+  cameraPitch -= e.movementY*0.002;
+
+  cameraPitch=Math.max(
+    -0.2,
+    Math.min(0.65,cameraPitch)
   );
-
-  target.position.set(
-    -100 + Math.random() * 200,
-    1.5,
-    -100 + Math.random() * 200
-  );
-
-  target.userData.health = 3;
-  scene.add(target);
-  targets.push(target);
-}
-
-// ========================
-// INPUT
-// ========================
-
-const keys = {};
-
-window.addEventListener("keydown", e => {
-  keys[e.key.toLowerCase()] = true;
-
-  if (e.key.toLowerCase() === "e") {
-    enterExitCar();
-  }
-
-  if (e.key.toLowerCase() === "b") {
-    buyWeapon();
-  }
-
-  if (e.key.toLowerCase() === "r") {
-    reload();
-  }
-
-  if (e.code === "Space") {
-    e.preventDefault();
-  }
 });
 
-window.addEventListener("keyup", e => {
-  keys[e.key.toLowerCase()] = false;
+document.getElementById("play").onclick=()=>{
+
+  document.getElementById("start").style.display="none";
+
+  renderer.domElement.requestPointerLock();
+
+};
+
+document.addEventListener("pointerlockchange",()=>{
+
+  mouseActive =
+    document.pointerLockElement===renderer.domElement;
 });
 
-window.addEventListener("blur", () => {
-  for (const k in keys) keys[k] = false;
-});
-
-// ========================
+// =====================================
 // ENTER / EXIT CAR
-// ========================
+// =====================================
 
-function enterExitCar() {
-  if (!driving) {
-    if (player.position.distanceTo(car.position) < 8) {
-      driving = true;
-      walking = false;
-      player.visible = false;
-    } else {
-      say("Get close to your car!");
+function enterCar(){
+
+  if(!driving){
+
+    if(player.position.distanceTo(car.position)<8){
+
+      driving=true;
+      player.visible=false;
+
+    }else{
+
+      say("Get close to the car first!");
+
     }
-  } else {
-    driving = false;
-    walking = true;
-    player.visible = true;
+
+  }else{
+
+    driving=false;
+    player.visible=true;
 
     player.position.copy(car.position);
-    player.position.x += 4;
+
+    player.position.x+=3;
   }
 }
 
-// ========================
-// WEAPON SHOP
-// ========================
+// =====================================
+// SHOP
+// =====================================
 
-function buyWeapon() {
-  const distance = player.position.distanceTo(shop.position);
+function buyWeapon(){
 
-  if (distance > 15) {
-    say("Go to the green weapon shop!");
+  if(player.position.distanceTo(shop.position)>20){
+
+    say("Visit the green shop first!");
     return;
+
   }
 
-  if (weapon) {
+  if(hasWeapon){
+
     say("You already own a weapon!");
     return;
+
   }
 
-  if (cash < 300) {
-    say("Not enough money!");
+  if(cash<300){
+
+    say("Not enough cash!");
     return;
+
   }
 
-  cash -= 300;
-  weapon = true;
-  ammo = 30;
-  say("Weapon purchased! $300");
+  cash-=300;
+  hasWeapon=true;
+
+  say("Weapon purchased!");
+
   updateHUD();
 }
 
-function reload() {
-  if (!weapon) return;
-
-  ammo = 30;
-  say("Reloaded!");
-  updateHUD();
-}
-
-// ========================
-// SHOOTING
-// ========================
-
-const raycaster = new THREE.Raycaster();
-
-window.addEventListener("mousedown", e => {
-  if (e.button !== 0) return;
-  if (!weapon || driving || !walking) return;
-
-  if (ammo <= 0) {
-    say("Out of ammo! Press R");
-    return;
-  }
-
-  ammo--;
-
-  raycaster.setFromCamera(
-    new THREE.Vector2(0, 0),
-    camera
-  );
-
-  const hits = raycaster.intersectObjects(targets);
-
-  if (hits.length > 0 && hits[0].distance < 100) {
-    const target = hits[0].object;
-    target.userData.health--;
-
-    if (target.userData.health <= 0) {
-      scene.remove(target);
-      targets.splice(targets.indexOf(target), 1);
-
-      cash += 100;
-      say("Target defeated! +$100");
-    } else {
-      say("Hit!");
-    }
-  }
-
-  updateHUD();
-});
-
-// ========================
+// =====================================
 // MOVEMENT
-// ========================
+// =====================================
 
-const forward = new THREE.Vector3();
-const direction = new THREE.Vector3();
+let velocityX=0;
+let velocityZ=0;
 
-function updatePlayer(dt) {
-  if (driving) {
-    let acceleration = 0;
+let moveDirection=new THREE.Vector3();
 
-    if (keys["w"]) acceleration = 25;
-    if (keys["s"]) acceleration = -20;
+const moveAcceleration=35;
+const maxWalkSpeed=12;
+const maxRunSpeed=20;
 
-    carSpeed += acceleration * dt;
-    carSpeed *= 0.985;
+function smoothPlayerMovement(dt){
 
-    carSpeed = Math.max(-15, Math.min(45, carSpeed));
+  let inputX=0;
+  let inputZ=0;
 
-    if (keys["a"]) carAngle += dt * 1.5 * Math.sign(carSpeed || 1);
-    if (keys["d"]) carAngle -= dt * 1.5 * Math.sign(carSpeed || 1);
+  if(keys["a"]) inputX-=1;
+  if(keys["d"]) inputX+=1;
+  if(keys["w"]) inputZ+=1;
+  if(keys["s"]) inputZ-=1;
 
-    if (keys[" "]) carSpeed *= 0.9;
+  moveDirection.set(inputX,0,inputZ);
 
-    car.position.x += Math.sin(carAngle) * carSpeed * dt;
-    car.position.z += Math.cos(carAngle) * carSpeed * dt;
+  if(moveDirection.length()>0){
 
-    car.rotation.y = carAngle;
+    moveDirection.normalize();
 
-    for (const wheel of wheels) {
-      wheel.rotation.x += carSpeed * dt;
-    }
+    // Move relative to camera direction
+    const forwardX=Math.sin(cameraYaw);
+    const forwardZ=Math.cos(cameraYaw);
 
-    player.position.copy(car.position);
+    const rightX=Math.cos(cameraYaw);
+    const rightZ=-Math.sin(cameraYaw);
 
-  } else {
-    let speed = keys["shift"] ? 15 : 8;
+    const targetX=
+      rightX*moveDirection.x+
+      forwardX*moveDirection.z;
 
-    let dx = 0;
-    let dz = 0;
+    const targetZ=
+      rightZ*moveDirection.x+
+      forwardZ*moveDirection.z;
 
-    if (keys["w"]) dz -= 1;
-    if (keys["s"]) dz += 1;
-    if (keys["a"]) dx -= 1;
-    if (keys["d"]) dx += 1;
+    const maxSpeed=
+      keys["shift"]?maxRunSpeed:maxWalkSpeed;
 
-    direction.set(dx, 0, dz);
+    const targetVX=targetX*maxSpeed;
+    const targetVZ=targetZ*maxSpeed;
 
-    if (direction.length() > 0) {
-      direction.normalize();
+    velocityX=THREE.MathUtils.damp(
+      velocityX,
+      targetVX,
+      8,
+      dt
+    );
 
-      player.position.addScaledVector(
-        direction, speed * dt
-      );
+    velocityZ=THREE.MathUtils.damp(
+      velocityZ,
+      targetVZ,
+      8,
+      dt
+    );
 
-      player.rotation.y = Math.atan2(dx, dz);
-    }
+    // Face movement direction smoothly
+    const targetYaw=Math.atan2(
+      targetX,
+      targetZ
+    );
+
+    let diff=targetYaw-player.rotation.y;
+
+    while(diff>Math.PI) diff-=Math.PI*2;
+    while(diff<-Math.PI) diff+=Math.PI*2;
+
+    player.rotation.y+=diff*Math.min(1,10*dt);
+
+  }else{
+
+    velocityX=THREE.MathUtils.damp(
+      velocityX,0,6,dt
+    );
+
+    velocityZ=THREE.MathUtils.damp(
+      velocityZ,0,6,dt
+    );
   }
 
-  // Keep the player inside the city
-  player.position.x = Math.max(
-    -220, Math.min(220, player.position.x)
+  player.position.x+=velocityX*dt;
+  player.position.z+=velocityZ*dt;
+
+  player.position.x=Math.max(
+    -280,Math.min(280,player.position.x)
   );
 
-  player.position.z = Math.max(
-    -220, Math.min(220, player.position.z)
+  player.position.z=Math.max(
+    -280,Math.min(280,player.position.z)
   );
 
-  car.position.x = Math.max(
-    -220, Math.min(220, car.position.x)
+  const speed=Math.sqrt(
+    velocityX*velocityX+
+    velocityZ*velocityZ
   );
 
-  car.position.z = Math.max(
-    -220, Math.min(220, car.position.z)
-  );
+  // Walking animation
+  const walkingAmount=Math.min(speed/12,1);
+
+  const swing=Math.sin(performance.now()*0.009)*walkingAmount;
+
+  leftArm.rotation.x=swing;
+  rightArm.rotation.x=-swing;
+
+  leftLeg.rotation.x=-swing;
+  rightLeg.rotation.x=swing;
+
+  player.position.y=
+    Math.abs(Math.sin(performance.now()*0.012))*
+    walkingAmount*0.08;
 }
 
-// ========================
-// CAMERA
-// ========================
+// =====================================
+// CAR DRIVING
+// =====================================
 
-function updateCamera() {
-  const subject = driving ? car : player;
+function driveCar(dt){
 
-  const angle = driving ? carAngle : player.rotation.y;
+  if(keys["w"]) carSpeed+=20*dt;
+  if(keys["s"]) carSpeed-=20*dt;
 
-  const distance = driving ? 13 : 9;
-  const height = driving ? 6 : 5;
+  carSpeed*=0.985;
 
-  camera.position.set(
-    subject.position.x - Math.sin(angle) * distance,
-    subject.position.y + height,
-    subject.position.z - Math.cos(angle) * distance
+  carSpeed=Math.max(
+    -12,Math.min(40,carSpeed)
   );
 
-  camera.lookAt(
+  if(keys[" "]) carSpeed*=0.92;
+
+  if(keys["a"]) carYaw+=1.5*dt;
+  if(keys["d"]) carYaw-=1.5*dt;
+
+  car.position.x+=Math.sin(carYaw)*carSpeed*dt;
+  car.position.z+=Math.cos(carYaw)*carSpeed*dt;
+
+  car.rotation.y=carYaw;
+
+  wheels.forEach(w=>{
+    w.rotation.x+=carSpeed*dt;
+  });
+
+  player.position.copy(car.position);
+}
+
+// =====================================
+// CAMERA
+// =====================================
+
+const cameraTarget=new THREE.Vector3();
+
+function updateCamera(dt){
+
+  const subject=driving?car:player;
+
+  const followYaw=driving?carYaw:cameraYaw;
+
+  const distance=driving?12:8;
+  const height=driving?5:4;
+
+  const targetPosition=new THREE.Vector3(
+    subject.position.x-Math.sin(followYaw)*distance,
+    subject.position.y+height+cameraPitch*5,
+    subject.position.z-Math.cos(followYaw)*distance
+  );
+
+  camera.position.lerp(
+    targetPosition,
+    1-Math.exp(-5*dt)
+  );
+
+  cameraTarget.set(
     subject.position.x,
-    subject.position.y + 1.5,
+    subject.position.y+1.5,
     subject.position.z
   );
+
+  camera.lookAt(cameraTarget);
 }
 
-// ========================
+// =====================================
 // HUD
-// ========================
+// =====================================
 
-function updateHUD() {
-  document.getElementById("cash").textContent = cash;
-  document.getElementById("health").textContent = health;
-  document.getElementById("weapon").textContent =
-    weapon ? "Pistol" : "None";
-  document.getElementById("ammo").textContent = ammo;
-  document.getElementById("vehicle").textContent =
-    driving ? "Driving" : "On Foot";
+function updateHUD(){
+
+  document.getElementById("cash").textContent=cash;
+
+  document.getElementById("health").textContent=health;
+
+  document.getElementById("vehicle").textContent=
+    driving?"Driving":"On Foot";
 }
 
-let messageTimer = 0;
+let messageTimer=0;
 
-function say(text) {
-  const element = document.getElementById("message");
-  element.textContent = text;
-  messageTimer = 2;
+function say(text){
+
+  document.getElementById("message").textContent=text;
+
+  messageTimer=2.5;
 }
 
-// ========================
-// MAIN LOOP
-// ========================
+// =====================================
+// GAME LOOP
+// =====================================
 
-let lastTime = performance.now();
+let lastTime=performance.now();
 
-function animate(now) {
+function animate(now){
+
   requestAnimationFrame(animate);
 
-  const dt = Math.min((now - lastTime) / 1000, 0.05);
-  lastTime = now;
+  const dt=Math.min(
+    (now-lastTime)/1000,
+    0.05
+  );
 
-  updatePlayer(dt);
-  updateCamera();
+  lastTime=now;
 
-  if (messageTimer > 0) {
-    messageTimer -= dt;
+  if(driving){
 
-    if (messageTimer <= 0) {
-      document.getElementById("message").textContent = "";
+    driveCar(dt);
+
+  }else{
+
+    smoothPlayerMovement(dt);
+
+  }
+
+  updateCamera(dt);
+
+  if(messageTimer>0){
+
+    messageTimer-=dt;
+
+    if(messageTimer<=0){
+
+      document.getElementById("message").textContent="";
+
     }
   }
 
   updateHUD();
 
-  renderer.render(scene, camera);
+  renderer.render(scene,camera);
 }
 
 requestAnimationFrame(animate);
 
-// ========================
+// =====================================
 // RESIZE
-// ========================
+// =====================================
 
-window.addEventListener("resize", () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+window.addEventListener("resize",()=>{
+
+  camera.aspect=
+    window.innerWidth/window.innerHeight;
+
   camera.updateProjectionMatrix();
 
   renderer.setSize(
